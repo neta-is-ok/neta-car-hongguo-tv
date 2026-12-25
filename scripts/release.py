@@ -119,7 +119,7 @@ def prepare(notes_path):
     directory = ROOT / "dist" / tag
     plan_path = directory / "release.json"
     apk_name = f"{APK_PREFIX}-{name}-{code}.apk"
-    files = (apk_name, "update.json", "update.apk.sha256")
+    files = (apk_name, "update.json", "update.apk.sha256", "mapping.txt")
     if plan_path.is_file():
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
         if plan["tag"] == tag and plan["commit"] == commit and plan["apk"] == apk_name and all(
@@ -151,6 +151,7 @@ def prepare(notes_path):
     directory.mkdir(parents=True, exist_ok=True)
     apk = directory / apk_name
     shutil.copyfile(source, apk)
+    shutil.copyfile(ROOT / "android/app/build/outputs/mapping/standardRelease/mapping.txt", directory / "mapping.txt")
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     manifest = update_manifest(apk, name, code, min_sdk, notes, digest)
     write_json(directory / "update.json", manifest)

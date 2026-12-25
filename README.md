@@ -7,7 +7,7 @@
 - 应用名：吒友爱看红果版
 - 包名：`com.neta.zhaguotv`
 - Android 基线：Android 11（API 30）
-- 当前版本：`0.0.1 (2026122500)`，见 [version.properties](version.properties)
+- 当前版本：`0.0.2 (2026122501)`，见 [version.properties](version.properties)
 - `versionCode` 使用 `YYYYMMDDNN` 日期序号格式，高于旧版 `32025`，支持不卸载直接覆盖安装
 - 发布仓库：<https://github.com/neta-is-ok/neta-car-hongguo-tv>
 
@@ -29,6 +29,8 @@ VERSION="$(sed -n 's/^versionName=//p' version.properties)-dev" bash scripts/bui
 ```
 
 本地 APK 固定命名为 `吒友爱看红果版-{versionName}-{versionCode}.apk`，输出到 `android/app/build/outputs/apk/` 下对应的变体目录。GitHub Release 的更新附件仍使用英文文件名。
+
+Release 构建启用 R8 代码压缩、混淆和资源裁剪。`prepare` 会将混淆映射表保存在本地 `dist/<标签>/mapping.txt`，用于还原该版本的崩溃堆栈，不随 APK 上传。
 
 Release 构建默认读取根目录的 `keystore.jks` 和 `signing.properties`。正式证书 SHA-256：
 

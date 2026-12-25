@@ -98,7 +98,9 @@ android {
             resValue "string", "app_name", android5Compat ? "吒友爱看红果版 · Android 5 兼容版" : "吒友爱看红果版"
         }
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             signingConfig signingConfigs.release
         }
     }
