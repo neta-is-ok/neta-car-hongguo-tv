@@ -7,8 +7,8 @@
 - 应用名：吒友爱看红果版
 - 包名：`com.neta.zhaguotv`
 - Android 基线：Android 11（API 30）
-- 当前版本：`0.0.1 (1)`，见 [version.properties](version.properties)
-- 版本码已按新项目重置，不能覆盖旧版 `32025`；安装首版前需卸载旧版，之后从 `1` 继续递增
+- 当前版本：`0.0.1 (2026122500)`，见 [version.properties](version.properties)
+- `versionCode` 使用 `YYYYMMDDNN` 日期序号格式，高于旧版 `32025`，支持不卸载直接覆盖安装
 - 发布仓库：<https://github.com/neta-is-ok/neta-car-hongguo-tv>
 
 ## 目录
@@ -46,7 +46,7 @@ fc3352df6e04833e9d6a7e509d4d31cf4d1221ae619d813596ff83e95776da92
 
 ## 版本与公告
 
-版本从 `0.0.1 (1)` 起步，版本标签使用 `v<versionName>-<versionCode>`。每次发布先递增 `version.properties`，再在 `build/releases/<versionName>-<versionCode>/release-notes.md` 写公告。
+版本从 `0.0.1 (2026122500)` 起步，`versionCode` 使用 `YYYYMMDDNN` 日期序号格式，版本标签使用 `v<versionName>-<versionCode>`。每次发布先递增 `version.properties`，再在 `build/releases/<versionName>-<versionCode>/release-notes.md` 写公告。
 
 公告面向哪吒车机用户：短句、emoji、直接说新增或修复了什么；不写技术名词、内部实现、许可证和上游信息。完整公告需先给用户确认。
 
