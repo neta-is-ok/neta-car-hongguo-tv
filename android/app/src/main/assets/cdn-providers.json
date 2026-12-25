@@ -1,0 +1,42 @@
+[
+  {
+    "name": "gh-proxy.org",
+    "prefix": "https://gh-proxy.org/"
+  },
+  {
+    "name": "ghfast.top",
+    "prefix": "https://ghfast.top/"
+  },
+  {
+    "name": "gh-proxy.com",
+    "prefix": "https://gh-proxy.com/"
+  },
+  {
+    "name": "ghproxy.net",
+    "prefix": "https://ghproxy.net/"
+  },
+  {
+    "name": "ghproxy.site",
+    "prefix": "https://ghproxy.site/"
+  },
+  {
+    "name": "gh.llkk.cc",
+    "prefix": "https://gh.llkk.cc/"
+  },
+  {
+    "name": "cdn.gh-proxy.org",
+    "prefix": "https://cdn.gh-proxy.org/"
+  },
+  {
+    "name": "hk.gh-proxy.org",
+    "prefix": "https://hk.gh-proxy.org/"
+  },
+  {
+    "name": "edgeone.gh-proxy.org",
+    "prefix": "https://edgeone.gh-proxy.org/"
+  },
+  {
+    "name": "v4.gh-proxy.org",
+    "prefix": "https://v4.gh-proxy.org/"
+  }
+]

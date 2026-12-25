@@ -1,0 +1,32 @@
+.DS_Store
+.idea/
+.vscode/
+.gradle/
+**/.gradle/
+**/build/
+local.properties
+dist/
+out/
+tmp/
+captures/
+node_modules/
+__pycache__/
+*.pyc
+*.log
+*.hprof
+*.apk
+*.aab
+*.aar
+*.so
+*.jks
+*.keystore
+
+# Local signing material
+signing.properties
+
+# Temporary APK-era archive; remove after the first source migration is accepted.
+old-version-delete-after-ported/
+
+# Generated MPV notices and native headers
+android/mpv-jni/include/
+android/app/src/mpv/assets/mpv-notices.txt

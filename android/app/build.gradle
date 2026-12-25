@@ -1,0 +1,169 @@
+plugins {
+    id "com.android.application"
+}
+
+def versionProperties = new Properties()
+def versionFile = rootProject.file("../version.properties")
+if (versionFile.isFile()) versionFile.withInputStream { versionProperties.load(it) }
+def appVersion = versionProperties.getProperty("versionName", "0.0.1")
+def appVersionCode = versionProperties.getProperty("versionCode", "1").toInteger()
+def android5Compat = providers.gradleProperty("android5Compat").orNull == "true"
+def mpvVersionCode = appVersionCode + 1
+def releaseRepository = providers.gradleProperty("releaseRepository")
+        .orElse(providers.environmentVariable("GITHUB_REPOSITORY"))
+        .orElse("neta-is-ok/neta-car-hongguo-tv").get()
+if (!releaseRepository.isEmpty() && !(releaseRepository ==~ /[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+/)) {
+    throw new GradleException("releaseRepository 必须是 GitHub 的 owner/repository")
+}
+def coreVersion = System.getenv("HONGGUO_CORE_VERSION") ?: "${appVersion}-dev"
+def signingVariables = ["ANDROID_KEYSTORE_FILE", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD"]
+def signingProperties = new Properties()
+def signingFile = rootProject.file("../signing.properties")
+if (signingFile.isFile()) signingFile.withInputStream { signingProperties.load(it) }
+def envSigningReady = signingVariables.every { System.getenv(it) }
+def localSigningReady = ["storeFile", "storePassword", "keyAlias", "keyPassword"].every { signingProperties.getProperty(it) }
+def releaseSigningReady = envSigningReady || localSigningReady
+// Isolate Gradle outputs as well as native input directories.
+if (android5Compat) layout.buildDirectory = file("build/android5")
+
+android {
+    namespace "com.neta.zhaguotv"
+    compileSdk 36
+    // Keep API21 outputs and native binaries out of the normal editions' caches.
+    sourceSets.main.jniLibs.srcDirs = [android5Compat ? "src/android5/jniLibs" : "src/main/jniLibs"]
+
+    flavorDimensions "player"
+
+    defaultConfig {
+        applicationId "com.neta.zhaguotv"
+        minSdk 23
+        targetSdk 35
+        versionCode appVersionCode
+        versionName appVersion
+        testInstrumentationRunner "com.neta.zhaguotv.UpdateApkSaverInstrumentation"
+        buildConfigField "String", "CORE_VERSION", "\"${coreVersion}\""
+        buildConfigField "String", "RELEASE_REPOSITORY", '"' + releaseRepository + '"'
+        buildConfigField "boolean", "ANDROID5_COMPAT", android5Compat.toString()
+        manifestPlaceholders = [deepLinkScheme: android5Compat ? "hongguo-android5-test" : "hongguo"]
+        ndk {
+            abiFilters "arm64-v8a", "armeabi-v7a", "x86_64"
+        }
+    }
+
+    productFlavors {
+        standard {
+            dimension "player"
+            if (android5Compat) {
+                // Preserve the API21 test package so its users can upgrade in place.
+                applicationIdSuffix ".android5test"
+                minSdk 21
+            }
+            resValue "string", "app_name", android5Compat ? "吒友爱看红果版 · Android 5 兼容版" : "吒友爱看红果版"
+            buildConfigField "String", "VARIANT_ID", android5Compat ? '"android5"' : '"standard"'
+            buildConfigField "String", "PLAYER_ENGINE", '"webview_media3"'
+        }
+        mpv {
+            dimension "player"
+            applicationIdSuffix ".mpv"
+            minSdk 23
+            versionCode mpvVersionCode
+            resValue "string", "app_name", "吒友爱看红果版"
+            buildConfigField "String", "VARIANT_ID", '"mpv"'
+            buildConfigField "String", "PLAYER_ENGINE", '"mpv"'
+        }
+    }
+
+    buildFeatures { buildConfig true }
+
+    signingConfigs {
+        release {
+            if (envSigningReady) {
+                storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            } else if (localSigningReady) {
+                storeFile rootProject.file("../${signingProperties.getProperty('storeFile')}")
+                storePassword signingProperties.getProperty("storePassword")
+                keyAlias signingProperties.getProperty("keyAlias")
+                keyPassword signingProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+            resValue "string", "app_name", android5Compat ? "吒友爱看红果版 · Android 5 兼容版" : "吒友爱看红果版"
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.each { output ->
+            output.outputFileName.set(output.versionName.zip(output.versionCode) { name, code ->
+                "吒友爱看红果版-${name}-${code}.apk".toString()
+            })
+        }
+    }
+}
+
+// Never upload an unsigned APK when release credentials are missing.
+gradle.taskGraph.whenReady { graph ->
+    if (android5Compat && graph.allTasks.any { it.name.toLowerCase().contains("mpv") }) {
+        throw new GradleException("Android 5 compatibility packaging supports the standard player only")
+    }
+    if (graph.allTasks.any { it.name.startsWith("validateSigning") && it.name.endsWith("Release") } && !releaseSigningReady) {
+        throw new GradleException("Release signing requires all four Android signing environment variables")
+    }
+}
+
+dependencies {
+    implementation "androidx.core:core:1.13.1"
+    implementation "androidx.tvprovider:tvprovider:1.0.0"
+    implementation "com.squareup.okhttp3:okhttp:4.12.0"
+    // Keep standard's v0.2.136 Media3 fallback independent of the MPV flavor.
+    standardImplementation "androidx.media3:media3-exoplayer:1.8.0"
+    standardImplementation "androidx.media3:media3-exoplayer-hls:1.8.0"
+    mpvImplementation "androidx.media3:media3-exoplayer:1.11.1"
+    mpvImplementation "androidx.media3:media3-exoplayer-hls:1.11.1"
+    // LGPL native libraries remain isolated to src/mpv/jniLibs.
+    // Standard uses platform decoders and does not bundle NextLib/FFmpeg.
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.json:json:20240303"
+}
+
+// Check resolved artifacts, not just declared versions: a transitive dependency
+// must never silently upgrade standard or add back a software renderer.
+tasks.register("verifyPlayerDependencyIsolation") {
+    doLast {
+        [standard: "1.8.0", mpv: "1.11.1"].each { flavor, version ->
+            ["Debug", "Release"].each { buildType ->
+                def modules = configurations.getByName("${flavor}${buildType}RuntimeClasspath")
+                        .resolvedConfiguration.resolvedArtifacts.collect { it.moduleVersion.id }
+                def media = modules.findAll { it.group == "androidx.media3" }
+                if (!media.any { it.name == "media3-exoplayer" } ||
+                        !media.any { it.name == "media3-exoplayer-hls" } ||
+                        media.any { it.version != version }) {
+                    throw new GradleException("Unexpected ${flavor}${buildType} Media3 dependencies: ${media}")
+                }
+                if (modules.any { it.group.contains("nextlib") || it.name.contains("ffmpeg") || it.name.contains("media3ext") }) {
+                    throw new GradleException("Unexpected bundled FFmpeg dependency in ${flavor}${buildType}")
+                }
+                println("Verified ${flavor}${buildType}: Media3 ${version}, no NextLib/FFmpeg extensions")
+            }
+        }
+    }
+}
