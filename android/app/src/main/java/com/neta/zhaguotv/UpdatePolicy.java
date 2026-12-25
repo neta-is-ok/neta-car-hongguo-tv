@@ -24,10 +24,6 @@ final class UpdatePolicy {
                 || (android5 ? minSdk != 21 : minSdk < 23))
             throw new IllegalArgumentException("更新包与当前应用版本类型不匹配");
     }
-    // The separate recommended-app downloader retains its own existing routes.
-    static final String[] BUILTIN_PROXIES = {
-            "https://gh-proxy.com/", "https://v4.gh-proxy.org/", "https://gh-proxy.org/", "https://ghfast.top/"
-    };
     static final long MAX_APK_BYTES = 100L * 1024 * 1024;
     static final long CHECK_INTERVAL = 30L * 60 * 1000;
 

@@ -31,7 +31,7 @@ final class UpdateFiles {
             throw new IOException("设备 Android 版本不满足安装要求");
     }
 
-    private static String[] signerHashes(PackageInfo info) throws Exception {
+    static String[] signerHashes(PackageInfo info) throws Exception {
         Signature[] signatures = Build.VERSION.SDK_INT >= 28 && info.signingInfo != null
                 ? info.signingInfo.getApkContentsSigners() : info.signatures;
         if (signatures == null) return new String[0];

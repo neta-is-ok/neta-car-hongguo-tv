@@ -995,9 +995,9 @@ html.android-shell .action-button-label { position: relative; top: -1px; }
   .account-keypad-value { padding: 8px 12px; }
 }
 .account-form-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.5rem; }
-.account-action, .recommended-app-action { padding: .9rem 1.3rem; font: inherit; font-size: 1.15rem; color: #fff; border: 2px solid transparent; border-radius: 1rem; background: #333340; cursor: pointer; }
+.account-action { padding: .9rem 1.3rem; font: inherit; font-size: 1.15rem; color: #fff; border: 2px solid transparent; border-radius: 1rem; background: #333340; cursor: pointer; }
 .account-primary { background: #e64254; }
-.account-action:focus:not(.pointer-focus-muted), .account-action.is-focused, .recommended-app-action:focus:not(.pointer-focus-muted), .recommended-app-action.is-focused { outline: none; border-color: #fff; background: #484856; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
+.account-action:focus:not(.pointer-focus-muted), .account-action.is-focused { outline: none; border-color: #fff; background: #484856; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
 .account-action:disabled { opacity: .45; cursor: default; }
 .account-message { min-height: 1.5em; margin-bottom: 0; color: #f3b6bf !important; word-wrap: break-word; overflow-wrap: anywhere; }
 .account-sync-state { font-size: 1.25rem; color: #fff !important; }
@@ -1334,8 +1334,7 @@ html.android-shell .settings-page.is-grouped .settings-category,
 html.android-shell .watch-stat-kinds button { padding-top: 7.5px; padding-bottom: 8.5px; }
 html.android-shell .channel-tab:not([data-action-icon]) { padding-top: 8.5px; padding-bottom: 9.5px; }
 html.android-shell .account-action:not([data-action-icon]):not(.repair-toggle),
-html.android-shell button.account-input,
-html.android-shell .recommended-app-action:not([data-action-icon]) { padding-top: calc(.9rem - .5px); padding-bottom: calc(.9rem + .5px); }
+html.android-shell button.account-input { padding-top: calc(.9rem - .5px); padding-bottom: calc(.9rem + .5px); }
 /* The account settings rules above must not override the more compact grouped
    cards; explicitly retain their 6px + 6px vertical padding sum. */
 html.android-shell .settings-page.is-grouped .app-update-actions button:not([data-action-icon]) { padding-top: 5.5px; padding-bottom: 6.5px; }

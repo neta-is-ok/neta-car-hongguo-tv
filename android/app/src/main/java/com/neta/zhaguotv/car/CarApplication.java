@@ -3,6 +3,7 @@ package com.neta.zhaguotv.car;
 import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
+import com.neta.zhaguotv.NetamadeGuard;
 
 /** Attaches controls only to this app's own Activity windows. */
 public final class CarApplication extends Application implements Application.ActivityLifecycleCallbacks {
@@ -12,7 +13,7 @@ public final class CarApplication extends Application implements Application.Act
     }
 
     @Override public void onActivityStarted(Activity activity) {
-        CarControls.attach(activity);
+        if (NetamadeGuard.isAllowed(activity)) CarControls.attach(activity);
     }
 
     @Override public void onActivityResumed(Activity activity) {

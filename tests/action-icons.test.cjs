@@ -79,7 +79,7 @@ test('static action glyphs resolve to the shared sprite, with settings and choic
     assert.doesNotMatch(action.split('>')[0], /data-i18n="[^"]+"/);
     assert.doesNotMatch(action.split('>')[0], /side-item|history-filter|rank-view-tab|watch-stat-kind|account-method/);
   }
-  const settings = html.slice(html.indexOf('id="settings-page"'), html.indexOf('<section id="recommended-apps-page"'));
+  const settings = html.slice(html.indexOf('id="settings-page"'), html.indexOf('<div id="sms-qr-modal"'));
   assert.ok(settings.length > 0);
   assert.doesNotMatch(settings, /action-button-content/);
 });

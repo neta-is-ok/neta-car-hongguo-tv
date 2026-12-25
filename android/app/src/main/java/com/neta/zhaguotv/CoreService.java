@@ -42,6 +42,12 @@ public class CoreService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         startForegroundCompat();
+        if (!NetamadeGuard.isAllowed(this)) {
+            startupError = "请先安装官方正版「哪吒美式」";
+            startRequested = false;
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         startProcess();
         startRequested = false;
         // The core is owned by the foreground app session. Android must not

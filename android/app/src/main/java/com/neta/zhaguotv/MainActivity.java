@@ -58,6 +58,7 @@ public class MainActivity extends Activity implements CarControls.Host {
     private Button startupRetry;
     private Thread startupThread;
     private volatile boolean destroyed;
+    private boolean netamadeBlocked;
     private boolean pageLoadFailed;
     private volatile boolean pageReady;
     private volatile boolean rendererGone;
@@ -67,7 +68,6 @@ public class MainActivity extends Activity implements CarControls.Host {
     private int routedConfirmKeys;
     private AnimatedVectorDrawable startupAnimation;
     private AppUpdater appUpdater;
-    private RecommendedApps recommendedApps;
     private TvHomeChannelManager homeChannelManager;
     private String pendingHomeProgram;
     private volatile String diagnosticDeviceJSON = "{}";
@@ -90,6 +90,11 @@ public class MainActivity extends Activity implements CarControls.Host {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
+        if (!NetamadeGuard.isAllowed(this)) {
+            netamadeBlocked = true;
+            NetamadeGuard.showBlocked(this);
+            return;
+        }
 
         JSONObject initialHomeProgram = TvHomeChannelManager.parseLaunchIntent(getIntent());
         pendingHomeProgram = initialHomeProgram == null ? null : initialHomeProgram.toString();
@@ -147,12 +152,6 @@ public class MainActivity extends Activity implements CarControls.Host {
         });
         webView.addJavascriptInterface(appUpdater.new Bridge(), "HongguoTVUpdates");
         if (UpdateDownloadService.ACTION_OPEN.equals(getIntent().getAction())) appUpdater.openDownloadNotification();
-        recommendedApps = new RecommendedApps(this, new RecommendedApps.Host() {
-            public boolean trusted() { return pageReady && !destroyed; }
-            public boolean foreground() { return activityForeground; }
-            public void restoreFocus() { if (!destroyed && webView != null) { grantWebViewFocus(false); scheduleFullscreen(); } }
-        });
-        webView.addJavascriptInterface(recommendedApps.new Bridge(), "HongguoRecommendedApps");
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
@@ -748,6 +747,10 @@ public class MainActivity extends Activity implements CarControls.Host {
     }
 
     private void requestPageBack() {
+        if (netamadeBlocked) {
+            finishAndRemoveTask();
+            return;
+        }
         if (backPending || isFinishing()) return;
         CarControls controls = CarControls.of(this);
         if (controls != null && controls.dismissMenu()) return;
@@ -803,7 +806,6 @@ public class MainActivity extends Activity implements CarControls.Host {
 
     @Override
     protected void onPause() {
-        if (recommendedApps != null) recommendedApps.pause();
         activityForeground = false;
         // Release the actual window flag while backgrounded, but retain the
         // playback intent so a foreground return can restore it immediately.
@@ -828,11 +830,18 @@ public class MainActivity extends Activity implements CarControls.Host {
     protected void onResume() {
         super.onResume();
         activityForeground = true;
+        if (netamadeBlocked) return;
+        if (!NetamadeGuard.isAllowed(this)) {
+            netamadeBlocked = true;
+            stopCoreService();
+            recreate();
+            return;
+        }
         // Reapply the flag before WebView/native playback is resumed. This
         // covers the case where no new `playing` callback is emitted after a
         // short background/foreground transition.
         syncKeepScreenOn();
-        if (startupAnimation != null && startupPanel.getVisibility() == View.VISIBLE && startupRetry.getVisibility() != View.VISIBLE) startupAnimation.start();
+        if (startupAnimation != null && startupPanel != null && startupPanel.getVisibility() == View.VISIBLE && startupRetry.getVisibility() != View.VISIBLE) startupAnimation.start();
         applyFullscreen();
         if (webView != null) {
             webView.onResume();
@@ -840,7 +849,6 @@ public class MainActivity extends Activity implements CarControls.Host {
         }
         if (playerBridge != null) playerBridge.onResume();
         if (appUpdater != null) appUpdater.resume();
-        if (recommendedApps != null) recommendedApps.resume();
         recoverRendererIfAllowed();
     }
 
@@ -858,7 +866,6 @@ public class MainActivity extends Activity implements CarControls.Host {
         inputEditingState.reset();
         searchNavigationState.reset();
         if (appUpdater != null) appUpdater.destroy();
-        if (recommendedApps != null) recommendedApps.destroy();
         if (homeChannelManager != null) {
             homeChannelManager.destroy();
             homeChannelManager = null;

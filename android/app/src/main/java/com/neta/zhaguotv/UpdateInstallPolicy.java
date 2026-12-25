@@ -5,23 +5,11 @@ final class UpdateInstallPolicy {
     static final String VIEW = "view";
     static final String INSTALL_PACKAGE = "install_package";
     static final String SESSION = "session";
-    static final String SETTINGS = "settings";
 
     private UpdateInstallPolicy() {}
 
     static String[] fallbackRoutes(boolean skipView) {
         return skipView ? new String[]{INSTALL_PACKAGE} : new String[]{VIEW, INSTALL_PACKAGE};
-    }
-
-    // Recommended third-party apps keep their original installer order.
-    static String[] routes(boolean canUsePackageInstallerSession) {
-        return canUsePackageInstallerSession
-                ? new String[]{VIEW, INSTALL_PACKAGE, SESSION}
-                : new String[]{VIEW, INSTALL_PACKAGE, SETTINGS};
-    }
-
-    static boolean canUsePackageInstallerSession(int sdk, boolean canRequestInstalls) {
-        return sdk < 26 || canRequestInstalls;
     }
 
     static String retryRoute(String attemptedRoute) {

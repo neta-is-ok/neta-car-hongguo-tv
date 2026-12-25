@@ -197,7 +197,7 @@ test('platform-hidden cards and disabled controls are skipped; explicit repair s
 test('all existing setting cards belong to exactly one category and all locales cover the new navigation', () => {
   const base = '../core/cmd/hongguotv/ui/';
   const html = fs.readFileSync(require.resolve(base + 'index.html'), 'utf8');
-  const part = html.slice(html.indexOf('id="settings-page"'), html.indexOf('id="recommended-apps-page"'));
+  const part = html.slice(html.indexOf('id="settings-page"'), html.indexOf('id="sms-qr-modal"'));
   const cards = [...part.matchAll(/<(?:div|section) class="settings-card[^"]*" id="([^"]+)" data-settings-group="([^"]+)"/g)];
   const cardCount = [...part.matchAll(/class="settings-card /g)].length;
   assert.equal(cardCount, cards.length);

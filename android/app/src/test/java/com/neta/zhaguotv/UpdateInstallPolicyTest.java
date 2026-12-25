@@ -16,14 +16,4 @@ public class UpdateInstallPolicyTest {
         assertEquals(UpdateInstallPolicy.VIEW, UpdateInstallPolicy.retryRoute(UpdateInstallPolicy.SESSION));
         assertEquals(UpdateInstallPolicy.VIEW, UpdateInstallPolicy.retryRoute(""));
     }
-
-    @Test public void recommendedAppRoutesRemainUnchanged() {
-        assertArrayEquals(new String[]{UpdateInstallPolicy.VIEW, UpdateInstallPolicy.INSTALL_PACKAGE,
-                UpdateInstallPolicy.SETTINGS}, UpdateInstallPolicy.routes(false));
-        assertArrayEquals(new String[]{UpdateInstallPolicy.VIEW, UpdateInstallPolicy.INSTALL_PACKAGE,
-                UpdateInstallPolicy.SESSION}, UpdateInstallPolicy.routes(true));
-        assertTrue(UpdateInstallPolicy.canUsePackageInstallerSession(23, false));
-        assertFalse(UpdateInstallPolicy.canUsePackageInstallerSession(26, false));
-        assertTrue(UpdateInstallPolicy.canUsePackageInstallerSession(34, true));
-    }
 }
