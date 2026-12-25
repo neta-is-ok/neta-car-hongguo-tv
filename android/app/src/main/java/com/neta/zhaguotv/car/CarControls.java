@@ -54,7 +54,7 @@ public final class CarControls {
     private final int touchSlop;
     private CarPrefs preferences, appearance;
     private Dialog dialog;
-    private boolean registered, playing, pendingTap, pendingRight, dragging, holding, pressed;
+    private boolean registered, playing, playbackFullscreen, pendingTap, pendingRight, dragging, holding, pressed;
     private float positionX, positionY, downX, downY, downLeft, downTop;
     private long backUntil;
     private final Runnable tap = () -> { pendingTap = false; toggleMenu(); };
@@ -84,13 +84,18 @@ public final class CarControls {
         }
     }
 
-    public static boolean isFullscreen(Activity activity) {
-        return CarPrefs.open(activity).getBoolean(FULLSCREEN, false);
+    private boolean fullscreenRequested() {
+        return values.getBoolean(FULLSCREEN, false);
+    }
+
+    private boolean isFullscreen() {
+        return CarWindowMode.systemBarsOnly(activity) ? fullscreenRequested() : CarWindowMode.fillsDisplay(activity);
     }
 
     private CarControls(Activity activity, FrameLayout surface) {
         this.activity = activity;
         this.surface = surface;
+        CarWindowMode.fitContent(activity.getWindow(), surface);
         host = activity instanceof Host ? (Host) activity : null;
         values = CarPrefs.open(activity);
         preferences = new CarPrefs(values);
@@ -341,7 +346,7 @@ public final class CarControls {
     public void showMenu() {
         cancelTap();
         if (isMenuOpen()) return;
-        mode.setText(isFullscreen(activity) ? "分屏模式" : "全屏模式");
+        mode.setText(isFullscreen() ? "分屏模式" : "全屏模式");
         menu.setVisibility(View.VISIBLE);
         layoutControls();
         if (!menu.isInTouchMode()) menu.getChildAt(0).requestFocus();
@@ -364,12 +369,14 @@ public final class CarControls {
                 else activity.onBackPressed();
                 break;
             case "mode":
-                boolean full = !isFullscreen(activity);
-                values.edit().putBoolean(FULLSCREEN, full).apply();
-                if (!CarWindowMode.apply(activity, full)) {
-                    Toast.makeText(activity, full ? "已隐藏系统栏，当前设备不支持车机全屏"
-                            : "已恢复系统栏，当前设备不支持车机分屏", Toast.LENGTH_SHORT).show();
+                boolean full = !isFullscreen();
+                if (!CarWindowMode.systemBarsOnly(activity) && !CarWindowMode.setSplitState(activity.getWindow(), full)) {
+                    Toast.makeText(activity, full ? "当前设备不支持车机全屏"
+                            : "当前设备不支持车机分屏", Toast.LENGTH_SHORT).show();
+                    break;
                 }
+                values.edit().putBoolean(FULLSCREEN, full).apply();
+                applySystemBars();
                 break;
             case "playback-fullscreen":
                 host.onCarMediaCommand("fullscreen");
@@ -412,7 +419,14 @@ public final class CarControls {
     }
 
     public void setPlaybackFullscreen(boolean fullscreen) {
+        if (playbackFullscreen == fullscreen) return;
+        playbackFullscreen = fullscreen;
         if (playbackMode != null) playbackMode.setText(fullscreen ? "退出全屏" : "全屏播放");
+        applySystemBars();
+    }
+
+    public void applySystemBars() {
+        CarWindowMode.applySystemBars(activity, playbackFullscreen, fullscreenRequested());
     }
 
     public void setPlaying(boolean playing) {
@@ -481,7 +495,8 @@ public final class CarControls {
     }
 
     void resume() {
-        CarWindowMode.apply(activity, isFullscreen(activity));
+        if (fullscreenRequested()) CarWindowMode.setSplitState(activity.getWindow(), true);
+        applySystemBars();
         if (host == null || registered) return;
         setPlaying(host.isCarPlaying());
         ContextCompat.registerReceiver(activity, steering, new IntentFilter(CarPrefs.SWC_ACTION),
@@ -499,7 +514,7 @@ public final class CarControls {
         backUntil = 0;
         clearPress();
         hideMenu();
-        if (isFullscreen(activity)) CarWindowMode.setSplitState(activity.getWindow(), false);
+        if (fullscreenRequested()) CarWindowMode.setSplitState(activity.getWindow(), false);
     }
 
     void destroy() {

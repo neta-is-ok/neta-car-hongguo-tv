@@ -15,6 +15,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.ViewTreeObserver;
 import android.view.inputmethod.InputMethodManager;
@@ -32,7 +33,6 @@ import android.widget.TextView;
 import android.widget.Button;
 import android.widget.ImageView;
 import com.neta.zhaguotv.car.CarControls;
-import com.neta.zhaguotv.car.CarWindowMode;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.io.BufferedReader;
@@ -73,7 +73,7 @@ public class MainActivity extends Activity implements CarControls.Host {
     private volatile String diagnosticDeviceJSON = "{}";
     private final Runnable restoreFullscreen = () -> {
         if (activityForeground && hasWindowFocus() && !isFinishing() && !isDestroyed() && !inputEditingState.snapshot().isEditing() && !isKeyboardVisible()) {
-            applyFullscreen();
+            applySystemBars();
         }
     };
     private final ViewTreeObserver.OnGlobalLayoutListener keyboardLayoutListener = () -> {
@@ -277,13 +277,17 @@ public class MainActivity extends Activity implements CarControls.Host {
         content.addView(startupPanel, new FrameLayout.LayoutParams(-1, -1));
         setContentView(content);
         View decor = getWindow().getDecorView();
-        decor.setOnSystemUiVisibilityChangeListener(visibility -> {
+        if (Build.VERSION.SDK_INT < 30) {
             // Android 6 WebView/IME can clear these flags after the initial launch.
-            int hiddenBars = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
-            if (CarControls.isFullscreen(this) && (visibility & hiddenBars) != hiddenBars) scheduleFullscreen();
+            decor.setOnSystemUiVisibilityChangeListener(visibility -> {
+                int hiddenBars = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+                if ((visibility & hiddenBars) != hiddenBars) scheduleFullscreen();
+            });
+        }
+        decor.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            if (r - l != oldR - oldL || b - t != oldB - oldT) scheduleFullscreen();
         });
         decor.getViewTreeObserver().addOnGlobalLayoutListener(keyboardLayoutListener);
-        applyFullscreen();
         grantWebViewFocus(false);
         waitForCore();
     }
@@ -419,8 +423,9 @@ public class MainActivity extends Activity implements CarControls.Host {
         startupThread.start();
     }
 
-    private void applyFullscreen() {
-        CarWindowMode.apply(this, CarControls.isFullscreen(this));
+    private void applySystemBars() {
+        CarControls controls = CarControls.of(this);
+        if (controls != null) controls.applySystemBars();
     }
 
     private void scheduleFullscreen() {
@@ -455,6 +460,10 @@ public class MainActivity extends Activity implements CarControls.Host {
 
     private boolean isKeyboardVisible() {
         View decor = getWindow().getDecorView();
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsets insets = decor.getRootWindowInsets();
+            return insets != null && insets.isVisible(WindowInsets.Type.ime());
+        }
         Rect visibleFrame = new Rect();
         decor.getWindowVisibleDisplayFrame(visibleFrame);
         int height = decor.getRootView().getHeight();
@@ -467,7 +476,7 @@ public class MainActivity extends Activity implements CarControls.Host {
         if (hasFocus && appUpdater != null) appUpdater.onHostWindowFocused();
         if (hasFocus && activityForeground && !inputEditingState.snapshot().isEditing() && !isKeyboardVisible()) {
             grantWebViewFocus(false);
-            applyFullscreen();
+            applySystemBars();
         }
     }
 
@@ -842,7 +851,6 @@ public class MainActivity extends Activity implements CarControls.Host {
         // short background/foreground transition.
         syncKeepScreenOn();
         if (startupAnimation != null && startupPanel != null && startupPanel.getVisibility() == View.VISIBLE && startupRetry.getVisibility() != View.VISIBLE) startupAnimation.start();
-        applyFullscreen();
         if (webView != null) {
             webView.onResume();
             webView.evaluateJavascript("window.HongguoTV && window.HongguoTV.resumeFromBackground()", null);

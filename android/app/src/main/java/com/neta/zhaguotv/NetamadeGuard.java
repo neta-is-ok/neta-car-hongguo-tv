@@ -6,13 +6,16 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Build;
+import android.os.Process;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Requires the official signed 哪吒美式 (io.github.netamade) package to be installed. */
+/** The passenger user may lack 哪吒美式. An installed copy must always be official. */
 public final class NetamadeGuard {
+    private static final int PER_USER_RANGE = 100_000;
+    private static final int PASSENGER_USER_ID = 10;
     static final String PACKAGE_NAME = "io.github.netamade";
     static final String EXPECTED_SIGNER_SHA256 = "9a19be236b819ceab4bb5f26ef8bac96bfaed3e9a6998fb4f429ae30852cd192";
 
@@ -33,6 +36,8 @@ public final class NetamadeGuard {
             }
             String[] hashes = UpdateFiles.signerHashes(info);
             return hashes.length == 1 && EXPECTED_SIGNER_SHA256.equalsIgnoreCase(hashes[0]);
+        } catch (PackageManager.NameNotFoundException missing) {
+            return Process.myUid() / PER_USER_RANGE == PASSENGER_USER_ID;
         } catch (Exception unavailable) {
             return false;
         }
